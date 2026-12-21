@@ -3,7 +3,7 @@
  * Exports the hex map as a PNG image for use in VTT applications
  */
 
-import { BASE_DECORATION_SIZES as SIZES } from './hexDecorations';
+import { BASE_DECORATION_SIZES as SIZES, FOG_COLOR } from './hexDecorations';
 
 export type ImageFormat = 'png' | 'jpeg' | 'webp';
 
@@ -98,7 +98,10 @@ function inlineStyles(svg: SVGSVGElement, options: ImageExportOptions): SVGSVGEl
 
     // Apply terrain fill color from data attribute (overrides current fill)
     // This ensures export works even when "Show Terrain Colors" is off
-    if (opts.showTerrainColors) {
+    if (opts.showFogOfWar && group.hasAttribute('data-hidden-by-fog')) {
+      polygon.setAttribute('fill', FOG_COLOR);
+      polygon.setAttribute('fill-opacity', '1');
+    } else if (opts.showTerrainColors) {
       polygon.setAttribute('fill', terrainColor);
       polygon.setAttribute('fill-opacity', String(opts.hexFillOpacity / 100));
     } else {
@@ -124,6 +127,11 @@ function inlineStyles(svg: SVGSVGElement, options: ImageExportOptions): SVGSVGEl
   // Process each hex's labels and badges (drawn in a separate layer above trails)
   clone.querySelectorAll('.hex-decorations').forEach(decorationGroup => {
     const group = decorationGroup as SVGGElement;
+    if (opts.showFogOfWar && group.hasAttribute('data-hidden-by-fog')) {
+      group.remove();
+      return;
+    }
+    group.removeAttribute('display');
     const terrainSymbol = group.getAttribute('data-terrain-symbol') || '';
 
     // Handle terrain symbols (tied to terrain colors setting).
@@ -233,13 +241,6 @@ function inlineStyles(svg: SVGSVGElement, options: ImageExportOptions): SVGSVGEl
     if (showExploredDots) el.removeAttribute('display');
     else el.remove();
   });
-
-  // Handle fog of war (explored status)
-  if (!opts.showFogOfWar) {
-    clone.querySelectorAll('.hex-unexplored').forEach(el => {
-      el.classList.remove('hex-unexplored');
-    });
-  }
 
   // Inline styles for explored dots
   clone.querySelectorAll('.hex-explored-dot').forEach(el => {

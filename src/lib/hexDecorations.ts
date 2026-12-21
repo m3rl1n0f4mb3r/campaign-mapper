@@ -7,6 +7,8 @@
  */
 import type { CampaignSettings, GridConfig } from './types';
 
+export const FOG_COLOR = '#1a1a2e';
+
 /** Hex size (center to vertex) the base sizes below were designed for. */
 export const BASE_HEX_SIZE = 32;
 

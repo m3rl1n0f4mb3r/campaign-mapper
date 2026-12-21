@@ -10,7 +10,7 @@ import {
   getNeighbors,
   axialToOffset,
 } from '@/lib/hexUtils';
-import { BASE_DECORATION_SIZES as SIZES, getHexScale } from '@/lib/hexDecorations';
+import { BASE_DECORATION_SIZES as SIZES, FOG_COLOR, getHexScale } from '@/lib/hexDecorations';
 import { FACTION_COLORS, getContrastText } from '@/lib/palette';
 import { getMarkerIcon } from '@/lib/markerIcons';
 
@@ -90,7 +90,7 @@ interface HexCellProps {
   showDataIndicator: boolean;
   showGrid: boolean;
   factionColor?: string;
-  isExplored: boolean;
+  hiddenByFog: boolean;
   showExploredStatus: boolean;
   fillOpacity: number;
   gridOpacity: number;
@@ -116,7 +116,7 @@ const HexCell: React.FC<HexCellProps> = React.memo(({
   showDataIndicator,
   showGrid,
   factionColor,
-  isExplored,
+  hiddenByFog,
   showExploredStatus,
   fillOpacity,
   gridOpacity,
@@ -133,8 +133,8 @@ const HexCell: React.FC<HexCellProps> = React.memo(({
   let opacity = showTerrainColors ? fillOpacity : 0;
   
   // Apply fog of war
-  if (showExploredStatus && !isExplored) {
-    fillColor = '#1a1a2e';
+  if (showExploredStatus && hiddenByFog) {
+    fillColor = FOG_COLOR;
     opacity = 1;
   }
   
@@ -145,12 +145,13 @@ const HexCell: React.FC<HexCellProps> = React.memo(({
     isMultiSelected && 'multi-selected',
     isNeighbor && 'neighbor',
     showDataIndicator && hasData && 'has-data',
-    showExploredStatus && !isExplored && 'fog-hidden',
+    showExploredStatus && hiddenByFog && 'fog-hidden',
   ].filter(Boolean).join(' ');
   
   return (
     <g
       className={classNames}
+      data-hidden-by-fog={hiddenByFog || undefined}
       transform={`translate(${x}, ${y})`}
       onClick={onClick}
       onMouseEnter={onMouseEnter}
@@ -187,7 +188,7 @@ interface HexDecorationsProps {
   showCoordinates: boolean;
   showLinkIndicators: boolean;
   hasLinks: boolean;
-  isExplored: boolean;
+  hiddenByFog: boolean;
   showExploredStatus: boolean;
   showExploredIndicator: boolean;
   scale: number;
@@ -210,7 +211,7 @@ const HexDecorations: React.FC<HexDecorationsProps> = React.memo(({
   showCoordinates,
   showLinkIndicators,
   hasLinks,
-  isExplored,
+  hiddenByFog,
   showExploredStatus,
   showExploredIndicator,
   scale,
@@ -219,7 +220,7 @@ const HexDecorations: React.FC<HexDecorationsProps> = React.memo(({
 }) => {
   const { x, y } = hexToPixel(hex.coord, gridConfig);
   const { height: hexHeight } = getHexDimensions(gridConfig);
-  const visible = !showExploredStatus || isExplored;
+  const visible = !showExploredStatus || !hiddenByFog;
 
   // Feature indicator position (top of hex for pointy-top, right for flat-top)
   const featureOffset = gridConfig.orientation === 'pointy-top'
@@ -239,6 +240,8 @@ const HexDecorations: React.FC<HexDecorationsProps> = React.memo(({
     <g
       className="hex-decorations"
       transform={`translate(${x}, ${y})`}
+      data-hidden-by-fog={hiddenByFog || undefined}
+      display={visible ? undefined : 'none'}
       data-coord={displayCoord}
       data-coord-x={coordOffset.x}
       data-coord-y={coordOffset.y}
@@ -246,14 +249,14 @@ const HexDecorations: React.FC<HexDecorationsProps> = React.memo(({
       data-has-marker={hasMarker || undefined}
     >
       {/* Terrain symbol */}
-      {showTerrainColors && terrain.symbol && visible && !(hasMarker && showMarkers) && (
+      {showTerrainColors && terrain.symbol && !(hasMarker && showMarkers) && (
         <text className="hex-symbol" x={0} y={0} fontSize={SIZES.symbolFont * scale}>
           {terrain.symbol}
         </text>
       )}
       
       {/* Feature indicator */}
-      {hex.featureType && visible && (
+      {hex.featureType && (
         <g className="hex-feature-indicator">
           <circle
             cx={featureOffset.cx}
@@ -288,7 +291,7 @@ const HexDecorations: React.FC<HexDecorationsProps> = React.memo(({
       )}
 
       {/* Link indicator */}
-      {showLinkIndicators && hasLinks && visible && (
+      {showLinkIndicators && hasLinks && (
         <g className="hex-link-indicator">
           <circle
             cx={gridConfig.orientation === 'pointy-top' ? gridConfig.hexSize * 0.55 : gridConfig.hexSize * 0.5}
@@ -310,7 +313,7 @@ const HexDecorations: React.FC<HexDecorationsProps> = React.memo(({
       )}
 
       {/* Coordinate label */}
-      {showCoordinates && visible && (
+      {showCoordinates && (
         <text
           className="hex-coord"
           x={coordOffset.x}
@@ -673,40 +676,25 @@ const HexMap = forwardRef<HexMapHandle, HexMapProps>(({
     return map;
   }, [factions, settings?.showFactionTerritories]);
   
-  // Calculate explored hexes and their neighbors
-  const exploredInfo = useMemo(() => {
-    if (!settings?.showExploredStatus) {
-      return { explored: new Set<string>(), visible: new Set<string>() };
-    }
-    
-    const explored = new Set<string>();
+  // Export can enable fog independently of the live map.
+  const visibleInFog = useMemo(() => {
     const visible = new Set<string>();
-    
     for (const hex of hexes) {
-      const key = coordToKey(hex.coord);
-      if (hex.campaignData?.explored) {
-        explored.add(key);
-        visible.add(key);
-        
-        // Add neighbors as visible (partial)
-        for (const neighbor of getNeighbors(hex.coord)) {
-          visible.add(coordToKey(neighbor));
-        }
+      if (!hex.campaignData?.explored) continue;
+      visible.add(coordToKey(hex.coord));
+      for (const neighbor of getNeighbors(hex.coord)) {
+        visible.add(coordToKey(neighbor));
       }
     }
-    
-    return { explored, visible };
-  }, [hexes, settings?.showExploredStatus]);
-  
+    return visible;
+  }, [hexes]);
+
   // Per-hex values shared by the fill layer and the decoration layer
   const hexItems = useMemo(() => hexes.map(hex => {
     const key = coordToKey(hex.coord);
     const terrain = getTerrainInfo(getEffectiveTerrain(hex), settings?.customTerrainTypes || []);
-    const isExplored = showExploredStatus
-      ? exploredInfo.explored.has(key) || exploredInfo.visible.has(key)
-      : true;
-    return { key, hex, terrain, isExplored };
-  }), [hexes, settings?.customTerrainTypes, showExploredStatus, exploredInfo]);
+    return { key, hex, terrain, hiddenByFog: !visibleInFog.has(key) };
+  }), [hexes, settings?.customTerrainTypes, visibleInFog]);
 
   // Calculate viewBox
   const viewBox = useMemo(() => {
@@ -877,7 +865,7 @@ const HexMap = forwardRef<HexMapHandle, HexMapProps>(({
       >
         {/* Hex fills and borders (clickable) */}
         <g style={{ pointerEvents: 'all' }}>
-          {hexItems.map(({ key, hex, terrain, isExplored }) => (
+          {hexItems.map(({ key, hex, terrain, hiddenByFog }) => (
             <HexCell
               key={key}
               hex={hex}
@@ -890,7 +878,7 @@ const HexMap = forwardRef<HexMapHandle, HexMapProps>(({
               showDataIndicator={settings?.showDataIndicators ?? true}
               showGrid={settings?.showGrid ?? true}
               factionColor={hexFactionColors.get(key)}
-              isExplored={isExplored}
+              hiddenByFog={hiddenByFog}
               showExploredStatus={showExploredStatus}
               fillOpacity={settings?.hexFillOpacity ?? 0.5}
               gridOpacity={settings?.gridOpacity ?? 0.3}
@@ -923,7 +911,7 @@ const HexMap = forwardRef<HexMapHandle, HexMapProps>(({
         {/* Hex labels and badges: above trails so lines never cover them.
             Clicks pass through to the hex fill below. */}
         <g className="hex-decorations-layer" pointerEvents="none">
-          {hexItems.map(({ key, hex, terrain, isExplored }) => (
+          {hexItems.map(({ key, hex, terrain, hiddenByFog }) => (
             <HexDecorations
               key={key}
               hex={hex}
@@ -933,7 +921,7 @@ const HexMap = forwardRef<HexMapHandle, HexMapProps>(({
               showCoordinates={settings?.showCoordinates ?? true}
               showLinkIndicators={settings?.showLinkIndicators ?? true}
               hasLinks={!!(hex.campaignData?.links && Object.keys(hex.campaignData.links).length > 0)}
-              isExplored={isExplored}
+              hiddenByFog={hiddenByFog}
               showExploredStatus={showExploredStatus}
               showExploredIndicator={settings?.showExploredIndicators ?? true}
               scale={hexScale}
