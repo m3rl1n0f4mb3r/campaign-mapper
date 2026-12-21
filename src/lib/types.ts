@@ -110,6 +110,7 @@ export interface HexCampaignData {
 
   // State tracking
   explored?: boolean;
+  visible?: boolean;  // Show this hex through fog without revealing neighbors
   hidden?: boolean;
   lastVisited?: string;
   modifiedAt?: string;
@@ -151,6 +152,7 @@ export function hexHasUserData(hex: Hex): boolean {
     (data.customFields && Object.keys(data.customFields).length > 0) ||
     (data.links && Object.keys(data.links).length > 0) ||
     data.explored ||
+    data.visible ||
     data.hidden
   );
 }

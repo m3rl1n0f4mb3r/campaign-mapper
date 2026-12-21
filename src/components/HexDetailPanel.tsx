@@ -978,6 +978,21 @@ const HexDetailPanel: React.FC<HexDetailPanelProps> = ({
                     </button>
                   </div>
 
+                  <div className="panel-row">
+                    <span className="panel-row-label">Visible through fog</span>
+                    <button
+                      className={`btn btn-sm ${campaignData.visible ? 'btn-primary' : 'btn-secondary'}`}
+                      aria-label="Visible through fog"
+                      aria-pressed={!!campaignData.visible}
+                      onClick={() => onUpdate({ visible: !campaignData.visible })}
+                    >
+                      {campaignData.visible ? 'Yes' : 'No'}
+                    </button>
+                  </div>
+                  <p className="text-sm text-muted">
+                    Visible shows just this hex. Explored also reveals its neighbors.
+                  </p>
+
                   {/* Feature Type selector */}
                   <div className="form-group mt-3">
                     <label className="form-label">Feature Type</label>
@@ -1105,6 +1120,11 @@ const HexDetailPanel: React.FC<HexDetailPanelProps> = ({
                   <div className="panel-row">
                     <span className="panel-row-label">Explored</span>
                     <span className="panel-row-value">{campaignData.explored ? 'Yes' : 'No'}</span>
+                  </div>
+
+                  <div className="panel-row">
+                    <span className="panel-row-label">Visible through fog</span>
+                    <span className="panel-row-value">{campaignData.visible ? 'Yes' : 'No'}</span>
                   </div>
 
                   {hex.featureType && (

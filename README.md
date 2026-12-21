@@ -33,7 +33,7 @@ A hex map campaign manager for tabletop RPGs. Create, manage, and explore hexcra
 ### Campaign Tracking
 - **Hex Notes**: Arbitrary key-value notes system for each hex
 - **Tags**: Customizable tagging system for organization
-- **Exploration Status**: Track explored/unexplored hexes with fog of war display
+- **Fog of War** reveals explored hexes and their neighbors. Turn on **Visible through fog** for distant landmarks to show just those hexes. If you previously marked the landmarks explored, clear **Explored** as well.
 - **Feature Overrides**: Customize generated content while preserving the original
 
 ### Data Management
