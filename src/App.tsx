@@ -22,6 +22,7 @@ import {
   updateHexCampaignData, 
   updateHex,
   bulkUpdateTerrain,
+  bulkSetHexStatus,
   bulkAddTags,
   updateGridConfig,
   addMarker,
@@ -229,30 +230,9 @@ function App() {
     setCurrentMap(bulkAddTags(currentMap, multiSelectedCoords, tags));
   }, [currentMap, multiSelectedCoords]);
   
-  const handleBulkSetExplored = useCallback((explored: boolean) => {
+  const handleBulkSetStatus = useCallback((field: 'explored' | 'visible', value: boolean) => {
     if (!currentMap || multiSelectedCoords.length === 0) return;
-    
-    const coordSet = new Set(multiSelectedCoords.map(c => coordToKey(c)));
-    const newHexes = currentMap.hexes.map(hex => {
-      if (coordSet.has(coordToKey(hex.coord))) {
-        return {
-          ...hex,
-          campaignData: {
-            ...hex.campaignData,
-            explored,
-            lastVisited: explored ? new Date().toISOString() : undefined,
-            modifiedAt: new Date().toISOString(),
-          },
-        };
-      }
-      return hex;
-    });
-    
-    setCurrentMap({
-      ...currentMap,
-      hexes: newHexes,
-      updatedAt: new Date().toISOString(),
-    });
+    setCurrentMap(bulkSetHexStatus(currentMap, multiSelectedCoords, field, value));
   }, [currentMap, multiSelectedCoords]);
 
   const handleBulkAddToFaction = useCallback((factionId: string) => {
@@ -846,7 +826,7 @@ function App() {
                 factions={currentMap.factions}
                 onBulkSetTerrain={handleBulkSetTerrain}
                 onBulkAddTags={handleBulkAddTags}
-                onBulkSetExplored={handleBulkSetExplored}
+                onBulkSetStatus={handleBulkSetStatus}
                 onBulkAddToFaction={handleBulkAddToFaction}
                 onClearSelection={handleClearSelection}
               />

@@ -11,6 +11,7 @@ import type {
 import { 
   DEFAULT_GRID_CONFIG, 
   DEFAULT_CAMPAIGN_SETTINGS,
+  coordToKey,
 } from './types';
 import { generateGridCoords } from './hexUtils';
 
@@ -240,6 +241,28 @@ export function bulkUpdateHexes(
     hexes: newHexes,
     updatedAt: new Date().toISOString(),
   };
+}
+
+export function bulkSetHexStatus(
+  map: CampaignMap,
+  coords: HexCoord[],
+  field: 'explored' | 'visible',
+  value: boolean
+): CampaignMap {
+  const selected = new Set(coords.map(coordToKey));
+  const now = new Date().toISOString();
+  const updates = field === 'explored'
+    ? { explored: value, lastVisited: value ? now : undefined }
+    : { visible: value };
+
+  const hexes = map.hexes.map(hex => {
+    if (!selected.has(coordToKey(hex.coord))) return hex;
+    return {
+      ...hex,
+      campaignData: { ...hex.campaignData, ...updates, modifiedAt: now },
+    };
+  });
+  return { ...map, hexes, updatedAt: now };
 }
 
 /**

@@ -11,7 +11,7 @@ interface MultiSelectPanelProps {
   factions: Faction[];
   onBulkSetTerrain: (terrainId: string) => void;
   onBulkAddTags: (tags: string[]) => void;
-  onBulkSetExplored: (explored: boolean) => void;
+  onBulkSetStatus: (field: 'explored' | 'visible', value: boolean) => void;
   onBulkAddToFaction: (factionId: string) => void;
   onClearSelection: () => void;
 }
@@ -24,7 +24,7 @@ const MultiSelectPanel: React.FC<MultiSelectPanelProps> = ({
   factions,
   onBulkSetTerrain,
   onBulkAddTags,
-  onBulkSetExplored,
+  onBulkSetStatus,
   onBulkAddToFaction,
   onClearSelection,
 }) => {
@@ -162,19 +162,40 @@ const MultiSelectPanel: React.FC<MultiSelectPanelProps> = ({
             </div>
           </div>
           
+          <div className="form-group">
+            <label className="form-label">Visible through fog</label>
+            <div className="flex gap-2">
+              <button
+                className="btn btn-secondary btn-sm flex-1"
+                onClick={() => onBulkSetStatus('visible', true)}
+              >
+                Mark Visible
+              </button>
+              <button
+                className="btn btn-secondary btn-sm flex-1"
+                onClick={() => onBulkSetStatus('visible', false)}
+              >
+                Clear Visible
+              </button>
+            </div>
+            <p className="text-sm text-muted">
+              Visible shows only the selected hexes. Explored also reveals their neighbors.
+            </p>
+          </div>
+
           {/* Explored Status */}
           <div className="form-group">
             <label className="form-label">Explored Status</label>
             <div className="flex gap-2">
               <button
                 className="btn btn-secondary btn-sm flex-1"
-                onClick={() => onBulkSetExplored(true)}
+                onClick={() => onBulkSetStatus('explored', true)}
               >
                 Mark Explored
               </button>
               <button
                 className="btn btn-secondary btn-sm flex-1"
-                onClick={() => onBulkSetExplored(false)}
+                onClick={() => onBulkSetStatus('explored', false)}
               >
                 Mark Unexplored
               </button>

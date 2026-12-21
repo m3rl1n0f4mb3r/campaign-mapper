@@ -677,7 +677,7 @@ const HexMap = forwardRef<HexMapHandle, HexMapProps>(({
   }, [factions, settings?.showFactionTerritories]);
   
   // Export can enable fog independently of the live map.
-  const visibleInFog = useMemo(() => {
+  const revealedByExploration = useMemo(() => {
     const visible = new Set<string>();
     for (const hex of hexes) {
       if (!hex.campaignData?.explored) continue;
@@ -693,8 +693,8 @@ const HexMap = forwardRef<HexMapHandle, HexMapProps>(({
   const hexItems = useMemo(() => hexes.map(hex => {
     const key = coordToKey(hex.coord);
     const terrain = getTerrainInfo(getEffectiveTerrain(hex), settings?.customTerrainTypes || []);
-    return { key, hex, terrain, hiddenByFog: !visibleInFog.has(key) };
-  }), [hexes, settings?.customTerrainTypes, visibleInFog]);
+    return { key, hex, terrain, hiddenByFog: !hex.campaignData?.visible && !revealedByExploration.has(key) };
+  }), [hexes, settings?.customTerrainTypes, revealedByExploration]);
 
   // Calculate viewBox
   const viewBox = useMemo(() => {
