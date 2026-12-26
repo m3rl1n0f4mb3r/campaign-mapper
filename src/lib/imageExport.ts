@@ -23,6 +23,7 @@ export interface ImageExportOptions {
   showLinkIndicators?: boolean;
   showFactionTerritories?: boolean;
   showFogOfWar?: boolean;
+  fogColor?: 'dark' | 'light';
   showMarkers?: boolean;
   showTrails?: boolean;
   showExploredIndicators?: boolean;
@@ -44,6 +45,7 @@ const DEFAULT_OPTIONS: Required<Omit<ImageExportOptions, 'backgroundImage'>> = {
   showLinkIndicators: true,
   showFactionTerritories: true,
   showFogOfWar: false,
+  fogColor: 'dark',
   showMarkers: true,
   showTrails: true,
   showExploredIndicators: true,
@@ -86,6 +88,12 @@ function inlineStyles(svg: SVGSVGElement, options: ImageExportOptions): SVGSVGEl
     el.classList.remove('selected', 'multi-selected');
   });
 
+  // Collect clean geometry for a print layer above trails and markers.
+  const printPoints = svg.getAttribute('data-print-hex-points');
+  const printFog = opts.showFogOfWar && opts.fogColor === 'light'
+    ? document.createElementNS('http://www.w3.org/2000/svg', 'g')
+    : null;
+
   // Process each hex group
   clone.querySelectorAll('.hex').forEach(hexGroup => {
     const group = hexGroup as SVGGElement;
@@ -99,6 +107,14 @@ function inlineStyles(svg: SVGSVGElement, options: ImageExportOptions): SVGSVGEl
     // Apply terrain fill color from data attribute (overrides current fill)
     // This ensures export works even when "Show Terrain Colors" is off
     if (opts.showFogOfWar && group.hasAttribute('data-hidden-by-fog')) {
+      if (printFog) {
+        const blank = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+        blank.setAttribute('points', printPoints || polygon.getAttribute('points')!);
+        blank.setAttribute('transform', group.getAttribute('transform') || '');
+        printFog.appendChild(blank);
+        group.remove();
+        return;
+      }
       polygon.setAttribute('fill', FOG_COLOR);
       polygon.setAttribute('fill-opacity', '1');
     } else if (opts.showTerrainColors) {
@@ -248,6 +264,23 @@ function inlineStyles(svg: SVGSVGElement, options: ImageExportOptions): SVGSVGEl
     circle.style.fill = '#4ade80';
     circle.style.opacity = '0.8';
   });
+
+  if (printFog?.childElementCount) {
+    // Rasterize the white tiles without translucent seams, even at low resolution.
+    printFog.setAttribute('fill', '#ffffff');
+    printFog.setAttribute('shape-rendering', 'crispEdges');
+    clone.appendChild(printFog);
+
+    if (opts.showGrid && opts.gridOpacity > 0) {
+      // Composite once so shared edges don't get twice the opacity.
+      const outlines = printFog.cloneNode(true) as SVGGElement;
+      outlines.removeAttribute('shape-rendering');
+      outlines.setAttribute('fill', 'none');
+      outlines.setAttribute('stroke', '#000000');
+      outlines.setAttribute('opacity', String(opts.gridOpacity / 100));
+      clone.appendChild(outlines);
+    }
+  }
 
   return clone;
 }

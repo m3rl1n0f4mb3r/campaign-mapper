@@ -18,6 +18,7 @@ export interface ImageExportOptions {
   showLinkIndicators: boolean;
   showFactionTerritories: boolean;
   showFogOfWar: boolean;
+  fogColor: 'dark' | 'light';
   showMarkers: boolean;
   showTrails: boolean;
   showExploredIndicators: boolean;
@@ -50,6 +51,7 @@ const DEFAULT_OPTIONS: ImageExportOptions = {
   showLinkIndicators: true,
   showFactionTerritories: true,
   showFogOfWar: false,
+  fogColor: 'dark',
   showMarkers: true,
   showTrails: true,
   showExploredIndicators: true,
@@ -362,6 +364,29 @@ const ExportImageDialog: React.FC<ExportImageDialogProps> = ({
                 {options.showFogOfWar ? 'On' : 'Off'}
               </button>
             </div>
+
+            {options.showFogOfWar && (
+              <>
+                <div className="panel-row mt-2" role="group" aria-label="Fog color">
+                  <span className="text-sm">Fog color</span>
+                  <div className="flex gap-2">
+                    {(['dark', 'light'] as const).map(color => (
+                      <button
+                        key={color}
+                        className={`btn btn-sm ${options.fogColor === color ? 'btn-primary' : 'btn-secondary'}`}
+                        aria-pressed={options.fogColor === color}
+                        onClick={() => handleChange('fogColor', color)}
+                      >
+                        {color === 'dark' ? 'Dark' : 'Light (print)'}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                {options.fogColor === 'light' && !options.showGrid && (
+                  <p className="text-muted text-sm mt-1">Turn on Show Grid to print hex outlines.</p>
+                )}
+              </>
+            )}
           </div>
 
           {/* Resolution Section */}
