@@ -4,6 +4,7 @@ import { coordToKey, hexHasUserData, getEffectiveTerrain, DEFAULT_TERRAIN_TYPES 
 import { 
   hexToPixel, 
   getHexPoints, 
+  getPrintHexPoints,
   getHexDimensions,
   calculateViewBox,
   coordEquals,
@@ -850,6 +851,7 @@ const HexMap = forwardRef<HexMapHandle, HexMapProps>(({
         className="hex-overlay"
         viewBox={viewBox}
         data-hex-scale={hexScale}
+        data-print-hex-points={getPrintHexPoints(gridConfig)}
         style={{
           // Read by highlight stroke widths in index.css
           ['--hex-scale' as string]: hexScale,

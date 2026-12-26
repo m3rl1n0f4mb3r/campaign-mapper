@@ -135,6 +135,21 @@ export function getHexSpacing(config: GridConfig): { horizSpacing: number; vertS
 }
 
 /**
+ * Tile the grid for print fog even when custom spacing leaves gaps between
+ * terrain polygons. Staggered rows or columns advance by 3/4 of a hex.
+ */
+export function getPrintHexPoints(config: GridConfig): string {
+  const { horizSpacing, vertSpacing } = getHexSpacing(config);
+  const pointy = config.orientation === 'pointy-top';
+  const x = pointy ? horizSpacing / 2 : horizSpacing * 2 / 3;
+  const y = pointy ? vertSpacing * 2 / 3 : vertSpacing / 2;
+  const vertices = pointy
+    ? [[0, -y], [x, -y / 2], [x, y / 2], [0, y], [-x, y / 2], [-x, -y / 2]]
+    : [[x, 0], [x / 2, y], [-x / 2, y], [-x, 0], [-x / 2, -y], [x / 2, -y]];
+  return vertices.map(([px, py]) => `${px},${py}`).join(' ');
+}
+
+/**
  * Convert offset coordinates to pixel position
  */
 export function offsetToPixel(
